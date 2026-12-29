@@ -1,0 +1,20 @@
+name: testar
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: bash -n scripts/verificar.sh
+      - run: shellcheck scripts/verificar.sh
+      - run: bash tests/verificar.test.sh

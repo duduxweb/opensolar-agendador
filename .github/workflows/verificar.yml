@@ -1,9 +1,11 @@
 name: verificar
-# A cada 15 minutos chama a verificação de alertas do OpenSolar Monitor.
+# Chama a verificação de alertas do OpenSolar Monitor. Cada execução faz 2 verificações com 15 minutos
+# entre elas; com um início a cada 30 minutos, o ritmo pretendido é de uma verificação a cada 15.
+# O GitHub não garante os horários e, na prática, pula a maioria (ver README).
 # URL e token ficam em segredos do repositório; o registro mostra só o código HTTP.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,37 * * * *' # fora da hora cheia, quando há mais atraso
   workflow_dispatch:
 
 permissions:
@@ -16,22 +18,16 @@ concurrency:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v5
       - name: Chamar a verificação
         env:
           URL: ${{ secrets.OSM_URL }}
           TOKEN: ${{ secrets.OSM_TOKEN_CRON }}
-        run: |
-          codigo=$(curl -sS --max-time 90 -o /dev/null -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer $TOKEN" "$URL/api/alertas?acao=verificar")
-          echo "HTTP $codigo"
-          test "$codigo" = "200"
+        run: bash scripts/verificar.sh
 
       # O GitHub desliga agendamentos de repositórios públicos após 60 dias sem atividade.
-      - name: Manter o agendamento ativo
-        if: github.event_name == 'schedule'
-        uses: actions/checkout@v4
       - name: Registro vazio a cada 50 dias
         if: github.event_name == 'schedule'
         run: |
